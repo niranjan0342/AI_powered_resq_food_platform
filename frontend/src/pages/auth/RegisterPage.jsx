@@ -20,8 +20,16 @@ const RegisterPage = () => {
     e.preventDefault();
     setErrorMessage('');
 
-    if (!fullName || !email || !password) {
+    const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName || !trimmedEmail || !password) {
       setErrorMessage('Please fill in all required fields.');
+      return;
+    }
+
+    if (trimmedName.length < 2) {
+      setErrorMessage('Full name must be at least 2 characters long.');
       return;
     }
 
@@ -32,18 +40,19 @@ const RegisterPage = () => {
 
     setSubmitting(true);
     const res = await register({
-      email,
+      email: trimmedEmail,
       password,
-      fullName,
+      fullName: trimmedName,
       role,
-      organizationName,
-      phone
+      organizationName: organizationName.trim() || null,
+      phone: phone.trim() || null
     });
     setSubmitting(false);
 
     if (res.success) {
-      const r = (role || '').toUpperCase();
-      if (r === 'NGO') navigate('/ngo', { replace: true });
+      const r = (res.user?.role || role || '').toUpperCase();
+      if (r === 'ADMIN') navigate('/admin', { replace: true });
+      else if (r === 'NGO') navigate('/ngo', { replace: true });
       else if (r === 'VOLUNTEER') navigate('/volunteer', { replace: true });
       else navigate('/donor', { replace: true });
     } else {

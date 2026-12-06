@@ -10,6 +10,21 @@ export const DEMO_CREDENTIALS = {
   ADMIN: { email: 'admin@resq.org', password: 'admin123', label: 'Admin (System HQ)' }
 };
 
+const formatAuthError = (err, fallback) => {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail;
+  }
+  if (Array.isArray(detail) && detail.length > 0) {
+    const msgs = detail.map((item) => item?.msg).filter(Boolean);
+    if (msgs.length > 0) return msgs.join(' ');
+  }
+  if (err?.message && !err.message.startsWith('Request failed')) {
+    return err.message;
+  }
+  return fallback;
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
     try {
@@ -35,14 +50,20 @@ export const AuthProvider = ({ children }) => {
       const profile = await authService.getMe();
       setUser(profile);
       localStorage.setItem('resq_user', JSON.stringify(profile));
-    } catch {
-      // If server unreachable but local user exists, keep offline session
-      const savedUser = localStorage.getItem('resq_user');
-      if (savedUser) {
-        try {
-          setUser(JSON.parse(savedUser));
-        } catch {
-          // ignore parse error
+    } catch (err) {
+      const status = err?.response?.status;
+      if (status === 401 || status === 403) {
+        authService.logout();
+        setToken(null);
+        setUser(null);
+      } else {
+        const savedUser = localStorage.getItem('resq_user');
+        if (savedUser) {
+          try {
+            setUser(JSON.parse(savedUser));
+          } catch {
+            // ignore parse error
+          }
         }
       }
     } finally {
@@ -67,8 +88,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('resq_user', JSON.stringify(userProfile));
       return { success: true, user: userProfile };
     } catch (err) {
-      const message = err.response?.data?.detail || 'Authentication failed. Please check credentials.';
-      return { success: false, error: message };
+      return { success: false, error: formatAuthError(err, 'Authentication failed. Please check credentials.') };
     } finally {
       setIsLoading(false);
     }
@@ -87,8 +107,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('resq_user', JSON.stringify(userProfile));
       return { success: true, user: userProfile };
     } catch (err) {
-      const message = err.response?.data?.detail || 'Registration failed. Please check inputs.';
-      return { success: false, error: message };
+      return { success: false, error: formatAuthError(err, 'Registration failed. Please check inputs.') };
     } finally {
       setIsLoading(false);
     }

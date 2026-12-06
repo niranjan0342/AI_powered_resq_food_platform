@@ -92,6 +92,12 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
             detail=f"Invalid role '{payload.role}'. Must be one of {valid_roles}"
         )
 
+    if len(payload.password.encode("utf-8")) > 72:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password must not exceed 72 bytes."
+        )
+
     # Assign default metropolitan fallback coordinates if not supplied during signup
     default_lat = payload.lat if payload.lat is not None else 13.0418
     default_lng = payload.lng if payload.lng is not None else 80.2341

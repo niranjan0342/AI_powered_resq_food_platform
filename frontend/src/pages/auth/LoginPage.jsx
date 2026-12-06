@@ -31,13 +31,14 @@ const LoginPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
-    if (!email || !password) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
       setErrorMessage('Please enter both email and password.');
       return;
     }
 
     setSubmitting(true);
-    const res = await login(email, password);
+    const res = await login(trimmedEmail, password);
     setSubmitting(false);
 
     if (res.success) {
